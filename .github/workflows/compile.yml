@@ -5,21 +5,26 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Compile notes
+      - name: Compile notes and syllabus
         uses: xu-cheng/latex-action@v3
         with:
-          root_file: Galois_Theory.tex
-	  root_file: syllabus.tex
+          root_file: |
+            Galois_Theory.tex
+            syllabus.tex
 
-      - name: Upload PDF
-        uses: actions/upload-artifact@v4
-        with:
-          name: lecture-notes
-          path: Galois_Theory.pdf
-          path: syllabus.pdf
+      - name: Publish PDFs
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view pdfs >/dev/null 2>&1 || gh release create pdfs --title "Course PDFs" --notes "Latest compiled PDFs"
+          gh release upload pdfs Galois_Theory.pdf syllabus.pdf --clobber
